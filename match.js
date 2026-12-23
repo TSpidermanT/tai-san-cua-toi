@@ -1,0 +1,43 @@
+/* Đọc tên sản phẩm của shop: game, loại, ngôn ngữ, mã bộ; và ghép sản phẩm giống nhau giữa các shop. */
+(function (root, f) { if (typeof module === 'object' && module.exports) module.exports = f(); else root.Match = f(); })(this, function () {
+  const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[’‘`´]/g, "'").replace(/[–—]/g, '-');
+  function code(title) {
+    const t = norm(title);
+    let m = t.match(/\b(op|eb|prb|st|dp)\s?-?\s?(\d{2})\b/); if (m) return m[1].toUpperCase() + m[2];
+    m = t.match(/\b(csv\d{1,2}c|cbb\d[a-z]|sv\d{1,2}(?:\.5|pt5|[a-z])?|swsh\d{1,2}|me\d{2}|m\d[a-z]?|s\d{1,2}[a-z]?)\b/); return m ? m[1].toUpperCase() : '';
+  }
+  function info(title, extra) {
+    const t = norm(title), x = t + ' ' + norm(extra);
+    const game = /one ?piece/.test(x) ? 'onepiece' : /pokemon|pikachu/.test(x) ? 'pokemon' : 'other';
+    const lang = l => /tieng anh|english|\beng?\b/.test(l) ? 'EN' : /tieng nhat|japan|\bjpn?\b|\bjap\b/.test(l) ? 'JP' : /tieng han|korean|\bkor?\b/.test(l) ? 'KR' : /tieng trung|chinese|\bchn?\b/.test(l) ? 'CN' : '';
+    const kind = /\bcase\b(?! mega)|\bthung\b/.test(t) ? 'case'
+      : /figure|mo hinh|gundam|nendoroid|funko|plush|gau bong|amiibo|figma|statue|scale \d/.test(t) ? 'figure'
+      : /elite trainer|\betb\b/.test(t) ? 'etb'
+      : /booster bundle|\bbundle\b/.test(t) ? 'bundle'
+      : /double pack|premium collection|gift box|collection|\btin\b|surprise box|coin set|\bset\b(?!.*booster)/.test(t) && !/booster (box|pack)/.test(t) ? 'set'
+      : /\bgoi le\b|booster pack/.test(t) && !/booster box/.test(t) ? 'pack'
+      : /booster box|display|\(\d+ (packs|goi)\)|hop booster|\bbox\b/.test(t) ? 'box'
+      : /deck|bo bai/.test(t) ? 'deck'
+      : /booster/.test(t) ? 'pack' : 'other';
+    return { game, lang: lang(t) || lang(norm(extra)), kind, code: code(title) };
+  }
+  function english(title) {
+    return String(title).replace(/^\[[^\]]*pre-?order[^\]]*\]\s*/i, '').replace(/^(hộp |bộ )?(thẻ bài|bài|thẻ)( sưu tầm)?( tcg)?\s*/i, '').replace(/^bộ bài\s*/i, '').replace(/\s*[-–]?\s*((hộp|thùng \d+ hộp|thùng) )?thẻ bài.*$/i, '')
+      .replace(/\s*(chính hãng|tại hà nội|gói lẻ|bản tiếng \S+|tiếng (anh|nhật|hàn|trung)).*$/i, '').replace(/\(\s*\)|\(\s*$/g, '').replace(/\s*[:–-]\s*$/, '').replace(/\s+/g, ' ').trim() || title;
+  }
+  const STOP = new Set('the of and a pokemon tcg one piece card game trading booster box pack packs the bai tieng anh nhat han trung chinh hang hop ban goi le tai ha noi english japanese korean chinese jpn kor chn eng 2022 2023 2024 2025 2026'.split(' '));
+  const toks = s => new Set(norm(s).replace(/[^a-z0-9.]+/g, ' ').split(' ').filter(w => w.length > 1 && !STOP.has(w)));
+  function similar(a, b) { const A = toks(a), B = toks(b); if (!A.size || !B.size) return 0; let n = 0; A.forEach(w => B.has(w) && n++); return n / Math.min(A.size, B.size) * (Math.min(A.size, B.size) > 1 ? 1 : .6); }
+  /* Các niêm yết của shop khác cho cùng món: cùng game, loại, ngôn ngữ, cùng mã (hoặc tên rất giống), giá không lệch quá 2,5 lần */
+  function siblings(pick, all) {
+    return all.filter(x => x.id !== pick.id && x.shop !== pick.shop && x.game === pick.game && x.kind === pick.kind && x.kind !== 'other'
+      && (x.lang && pick.lang ? x.lang === pick.lang : false)
+      && (x.code && pick.code ? x.code === pick.code : similar(x.title, pick.title) >= 0.75)
+      && x.price / pick.price < 2.5 && pick.price / x.price < 2.5);
+  }
+  function search(q, rows, get, max) {
+    const w = norm(q).split(/\s+/).filter(Boolean); if (!w.length) return [];
+    const r = []; for (const x of rows) { const t = norm(get(x)); if (w.every(k => t.includes(k))) { r.push(x); if (r.length >= (max || 60)) break; } } return r;
+  }
+  return { norm, info, english, siblings, search, similar, code };
+});
