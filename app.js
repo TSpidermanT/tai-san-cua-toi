@@ -80,10 +80,11 @@ function home() {
 function fresh() { const a = []; if (D.metals) a.push('Giá vàng bạc ngày ' + dmy(D.metals.updated)); if (D.shops) a.push('giá sưu tầm ngày ' + dmy(D.shops.updated)); return a.length ? a.join(', ') + '.' : 'Chưa tải được giá thị trường. Các món đang tính theo giá gốc.'; }
 const bar = v => `<div class="sum"><strong class="big">${vnd(v.value)}</strong><p class="gain">${gain(v, 1)}</p><div class="facts"><p><span>Giá gốc</span><b>${vnd(v.cost)}</b></p></div></div>`;
 const addB = n => `<button class="btn add" data-a="add">${n}</button>`;
-const arch = (src, alt = '') => `<div class="arch"><img src="${esc(src)}" alt="${alt}" referrerpolicy="no-referrer"></div>`;
+const web = u => /^https?:/.test(u) ? ' class="web"' : ''; // ảnh shop nền trắng: hòa nền vào tường
+const arch = (src, alt = '') => `<div class="arch"><img${web(src)} src="${esc(src)}" alt="${alt}" referrerpolicy="no-referrer"></div>`;
 const empty = (img, t, b) => `<div class="empty">${arch('img/' + img + '.webp')}<p>${t}</p>${addB(b)}</div>`;
 const pic = c => PH[c.id] || c.img || pack(c);
-const back = c => `onerror="this.onerror=null;this.src='${pack(c)}'"`;
+const back = c => `onerror="this.onerror=null;this.className='';this.src='${pack(c)}'"`;
 function listS() {
   if (!S.savings.length) return `<div class="two-page"><section>${head(CH.s)}</section><section class="R">${empty('v-so', 'Thêm sổ tiết kiệm để app tính lãi đến từng ngày.', 'Thêm sổ tiết kiệm')}</section></div>`;
   const next = S.savings.map(s => [s, vS(s)]).filter(x => x[1].maturity).sort((a, b) => a[1].maturity < b[1].maturity ? -1 : 1);
@@ -100,7 +101,7 @@ let fil = '';
 function listC() {
   if (!S.items.length) return `<div class="two-page"><section>${head(CH.c)}</section><section class="R">${empty('suu-tam', 'Tìm thẻ, box hoặc mô hình theo tên tiếng Anh. Ảnh và giá sẽ tự hiện ra.', 'Thêm món sưu tầm')}</section></div>`;
   const ks = [...new Set(S.items.map(c => c.kind))]; if (fil && !ks.includes(fil)) fil = ''; const L = S.items.filter(c => !fil || c.kind === fil);
-  return `<div class="two-page top"><section>${head(CH.c)}${bar(totals().c)}</section><section class="R">${addB('Thêm món sưu tầm')}${ks.length > 1 ? `<div class="seg">${['', ...ks].map(k => `<button data-a="fil" data-id="${k}" aria-pressed="${fil === k}">${{ '': 'Tất cả', sealed: 'Box, pack', raw: 'Thẻ', graded: 'Chấm điểm', other: 'Mô hình' }[k]}</button>`).join('')}</div>` : ''}</section></div><div class="shelf">` + L.map(c => { const v = vC(c); return `<button class="it" data-a="view" data-k="c" data-id="${c.id}"><span class="st"><img src="${esc(pic(c))}" alt="" loading="lazy" referrerpolicy="no-referrer" ${back(c)}></span><span class="cp"><b>${esc(c.name)}</b><small>${[c.kind === 'graded' ? esc(c.grader + ' ' + dcv(c.grade)) : '', c.lang, c.qty > 1 ? 'SL ' + c.qty : ''].filter(Boolean).join(', ')}</small><strong>${short(v.value)}</strong><small class="gain">${gain(v)}</small>${['vn', 'intl'].includes(v.src) ? '' : `<small>${SRC(v)}</small>`}</span></button>`; }).join('') + '</div>';
+  return `<div class="two-page top"><section>${head(CH.c)}${bar(totals().c)}</section><section class="R">${addB('Thêm món sưu tầm')}${ks.length > 1 ? `<div class="seg">${['', ...ks].map(k => `<button data-a="fil" data-id="${k}" aria-pressed="${fil === k}">${{ '': 'Tất cả', sealed: 'Box, pack', raw: 'Thẻ', graded: 'Chấm điểm', other: 'Mô hình' }[k]}</button>`).join('')}</div>` : ''}</section></div><div class="shelf">` + L.map(c => { const v = vC(c); return `<button class="it" data-a="view" data-k="c" data-id="${c.id}"><span class="st"><img${web(pic(c))} src="${esc(pic(c))}" alt="" loading="lazy" referrerpolicy="no-referrer" ${back(c)}></span><span class="cp"><b>${esc(c.name)}</b><small>${[c.kind === 'graded' ? esc(c.grader + ' ' + dcv(c.grade)) : '', c.lang, c.qty > 1 ? 'SL ' + c.qty : ''].filter(Boolean).join(', ')}</small><strong>${short(v.value)}</strong><small class="gain">${gain(v)}</small>${['vn', 'intl'].includes(v.src) ? '' : `<small>${SRC(v)}</small>`}</span></button>`; }).join('') + '</div>';
 }
 function render() {
   $('#main').innerHTML = { home, s: listS, m: listM, c: listC }[tab]();

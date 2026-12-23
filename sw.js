@@ -1,5 +1,5 @@
 /* Mở được khi mất mạng: luôn thử lấy bản mới trước, không được thì dùng bản đã lưu. */
-const V = 'ts-2', SHELL = ['./', 'index.html', 'app.css', 'app.js', 'calc.js', 'match.js', 'manifest.webmanifest', 'img/tiet-kiem.webp', 'img/kim-loai.webp', 'img/suu-tam.webp', 'data/metals.json', 'data/metals-history.json', 'fonts/latin.woff2', 'fonts/vietnamese.woff2', 'img/tuong.webp', ...['so', 'mieng', 'nhan', 'trang-suc', 'bac', 'box', 'pack', 'slab', 'mo-hinh'].map(x => `img/v-${x}.webp`)];
+const V = 'ts-3', SHELL = ['./', 'index.html', 'app.css', 'app.js', 'calc.js', 'match.js', 'manifest.webmanifest', 'img/tiet-kiem.webp', 'img/kim-loai.webp', 'img/suu-tam.webp', 'data/metals.json', 'data/metals-history.json', 'fonts/latin.woff2', 'fonts/vietnamese.woff2', 'img/tuong.webp', ...['so', 'mieng', 'nhan', 'trang-suc', 'bac', 'box', 'pack', 'slab', 'mo-hinh'].map(x => `img/v-${x}.webp`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V && x !== 'pics').map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
