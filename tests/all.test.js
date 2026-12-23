@@ -66,3 +66,20 @@ t('đọc sản phẩm Sapo (NINTCG) và tên thùng của BulbaShop', () => {
   const w = P.woo([{ id: 2, name: '30th Celebration Booster Bundle Sealed Case (25 bundles, 150 packs) 2026 &#8211; Thùng 25 hộp thẻ bài Pokemon TCG chính hãng (Tiếng Anh ENG)', prices: { price: '69750000', currency_minor_unit: 0 }, is_in_stock: true, images: [] }], 'BulbaShop')[0];
   a.deepEqual([w.kind, w.lang, w.name], ['case', 'EN', '30th Celebration Booster Bundle Sealed Case (25 bundles, 150 packs) 2026']);
 });
+t('ghép theo tên riêng của bộ trên tên thật', () => {
+  const ok = (x, y) => M.similar(x, y) >= .6;
+  a.ok(ok('Pokemon TCG Booster Box : Scarlet and Violet Paradox RIFT', 'Paradox Rift – Scarlet & Violet Booster Box (36 Packs) 2024 – Hộp thẻ bài Pokemon TCG chính hãng (Tiếng Anh ENG)'));
+  a.ok(ok('Thẻ bài Pokemon TCG ME03 Mega Evolution Perfect Order Elite Trainer Box', 'PERFECT ORDER – Mega Evolution Elite Trainer Box (09 packs, 01 promo) 2026 – Hộp thẻ bài Pokemon'));
+  a.ok(ok('Pokemon TCG - Scarlet & Violet: Shrouded Fable - Booster Pack', 'Shrouded Fable – Scarlet & Violet Booster Pack (10 cards) 2024 – Gói thẻ bài Pokemon TCG'));
+  a.ok(!ok('First Partner Illustration Collection Series 3', 'Thẻ bài Pokemon TCG First Partner Illustration Collection Series 2 tiếng Anh'));
+  a.ok(!ok('Pokemon TCG Booster Box : Mega Evolution', 'NIHIL ZERO (m3) Mega Zygarde ex – Mega Evolution Booster Box (30 packs) 2026'));
+  a.ok(!ok('Pokemon TCG: Charizard ex Special Premium Collection', 'Charizard ex Super Premium Collection (SPC) (Scarlet & Violet)'));
+  a.equal(M.info('Pokemon TCG Half Booster Box : Mega Evolution Chaos Rising').kind, 'half');
+});
+t('tách các loại hộp dễ lẫn', () => {
+  const k = s => M.info(s).kind;
+  a.equal(k('Pokemon TCG Center Elite Trainer Box : Mega Evolution Pitch Black'), 'pcetb'); a.equal(k('Pokemon TCG Elite Trainer Box : Mega Evolution Pitch Black'), 'etb');
+  a.equal(k('Pokemon TCG : 30th Celebration 2-Pack Trainer Elite Box and Booster Bundle'), 'combo'); a.equal(k('30th Celebration Mini Tin (random design, 02 packs) 2026'), 'minitin'); a.equal(k('Pokemon TCG : 30th Celebration Ex Tin'), 'tin');
+  a.equal(k('Pokemon TCG 3 Pack Blister : Mega Evolution Perfect - Order'), 'blister'); a.equal(k('PERFECT ORDER – Mega Evolution Booster Box (36 Packs) 2026 – Hộp thẻ bài'), 'box'); a.equal(k('PERFECT ORDER – Mega Evolution Elite Trainer Box (09 packs, 01 promo) 2026'), 'etb');
+  a.ok(M.similar('Pokemon TCG Booster Box : Scarlet & Violet Base Set SV01', 'MEGA EVOLUTION Base Set Booster Box (36 Packs) 2025') < .6);
+});
