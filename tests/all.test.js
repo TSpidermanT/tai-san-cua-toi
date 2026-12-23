@@ -106,3 +106,14 @@ t('ghép shop mới với shop cũ, tách slim, jumbo, số pack', () => {
   const e = [mk('G', 'Pokemon TCG Booster Box : Mega Evolution Delta Reign', 5999e3, 'EN'), mk('Rachel', 'Pokémon TCG: Mega Evolution - Delta Reign Booster Box (36 Packs)', 58e5, 'EN')]; a.equal(M.siblings(e[0], e).length, 1);
 });
 t('giá cá nhân chỉ đổi số tiền nếu bán', () => { const r = C.item({ qty: 2, price: 1e6, kind: 'sealed', vn: [1], priv: 15e5 }, { 1: { shop: 'A', price: 2e6, stock: true } }, {}, 26000); a.equal(r.value, 4e6); a.equal(r.sellNow, 3e6); a.equal(r.src, 'vn'); });
+
+t('các cặp từng ghép sai trên dữ liệu thật', () => {
+  let n = 0; const mk = (title, price = 2e6, l = 'EN') => { const i = M.info(title, ''); i.lang = i.lang || l; return { id: ++n, shop: 's' + n, title, price, stock: true, ...i }; };
+  const m = (x, y, l) => { const p = [mk(x, 2e6, l), mk(y, 2e6, l)]; return M.siblings(p[0], p).length; };
+  for (const [x, y, l] of [['Pokemon TCG Haft Booster Box : Mega Evolution Delta Reign', 'Pokémon TCG: Mega Evolution - Delta Reign Booster Box (36 Packs)'], ['Pokemon TCG : Mega Evolution Delta Reign Build & Battle Box', 'Pokémon TCG: Sword & Shield Chilling Reign Build & Battle Box'],
+    ['Pokemon TCG : Phantasmal Flames Build & Battle Box', 'Pokémon TCG: Scarlet & Violet—Obsidian Flames Build & Battle Box'], ['Thẻ bài TCG One Piece Booster Box : Reasure Chest Vol.2 TC-02 OP-17', "Hộp Thẻ Bài One Piece OP-17 The World's Strongest Warriors Booster Box"],
+    ['Pokémon TCG: Unova Mini Tin Display Box (8 Tins)', 'Hộp Thẻ Bài Pokemon Mega Heroes Mini Tin Display'], ['Pokemon TCG 3 Pack Blister : 30th Celebration Tech Sticker', 'Hộp Thẻ Bài Pokemon 30th Celebration 2-Pack Blister'], ['Pokémon TCG: White Flare SV11W - Deluxe Booster Box', 'White Flare (sv11w) – Booster Box (20 packs) Pokemon', 'JP'],
+    ['Pokemon TCG : Pokemon Day 2027 Collection', 'Hộp Thẻ Bài Pokemon Day 2026 Collection'], ['Pokemon TCG : Mega Charizard X ex Ultra-Premium Collection', 'CHARIZARD – Sword & Shield Ultra Premium Collection Pokemon']]) a.equal(m(x, y, l), 0, x + ' / ' + y);
+  for (const [x, y, l] of [['Pokemon TCG : Prismatic Evolutions Mini Tin', 'Hộp Thẻ Bài Pokemon Prismatic Evolutions Mini Tin Flareon'], ['Pokemon TCG : Surging Sparks Build & Battle Box', 'Pokémon TCG: Scarlet & Violet-Surging Sparks Build & Battle Box'], ['One Piece TCG: The Time of Battle Booster Box OP-16', 'Hôp Thẻ Bài One Piece OP16 The Time of Battle Booster Box'],
+    ['Pokemon TCG Half Booster Box : Mega Evolution Pitch Black', 'Bộ Cờ Chiến Thuật Pokemon Bộ Cờ Mở Rộng - ME05 Mega Evolution - Pitch Black Booster Display Box 18 pack - Tiếng Anh'], ['Pokemon TCG : 30th Celebration Ex Tin', 'Hộp Thẻ Bài Pokemon 30th Celebration ex Tin Greninja ex']]) a.equal(m(x, y, l), 1, x + ' / ' + y);
+});
