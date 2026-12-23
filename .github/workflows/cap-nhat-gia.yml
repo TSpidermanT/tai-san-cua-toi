@@ -18,6 +18,7 @@ jobs:
     environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
     steps:
       - uses: actions/checkout@v4
+        with: { ref: main }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/cache/restore@v4
@@ -28,11 +29,12 @@ jobs:
       - uses: actions/cache/save@v4
         with: { path: 'data', key: 'gia-${{ github.run_id }}' }
       - name: Luu lich su gia vang bac
+        continue-on-error: true
         run: |
           git config user.name 'cap-nhat-gia'
           git config user.email 'actions@users.noreply.github.com'
           git add data/metals.json data/metals-history.json
-          git diff --cached --quiet || (git commit -m "Gia vang bac $(date -u +%F)" && git pull --rebase --autostash && git push)
+          git diff --cached --quiet || (git commit -m "Gia vang bac $(date -u +%F)" && git push)
       - run: mkdir -p /tmp/site && cp -r index.html app.css *.js manifest.webmanifest fonts img data /tmp/site/
       - uses: actions/upload-pages-artifact@v3
         with: { path: /tmp/site }
