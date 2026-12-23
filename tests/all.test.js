@@ -83,3 +83,26 @@ t('tách các loại hộp dễ lẫn', () => {
   a.equal(k('Pokemon TCG 3 Pack Blister : Mega Evolution Perfect - Order'), 'blister'); a.equal(k('PERFECT ORDER – Mega Evolution Booster Box (36 Packs) 2026 – Hộp thẻ bài'), 'box'); a.equal(k('PERFECT ORDER – Mega Evolution Elite Trainer Box (09 packs, 01 promo) 2026'), 'etb');
   a.ok(M.similar('Pokemon TCG Booster Box : Scarlet & Violet Base Set SV01', 'MEGA EVOLUTION Base Set Booster Box (36 Packs) 2025') < .6);
 });
+
+t('ba shop mới: tên thật, ngôn ngữ, loại, lọc phụ kiện', () => {
+  const mk = (n, o = {}) => ({ id: n, title: n, handle: 'x', product_type: 'Pokémon', available: true, variants: [{ price: '2000000', available: true }], ...o });
+  const g = (n, l, o) => { const r = P.sealed(P.haravan([mk(n, o)], 'X', 'https://x.vn', l))[0]; return r ? [r.game, r.kind, r.lang, r.code].join() : ''; }, R = n => g(n, P.rachel);
+  a.equal(R('Pokémon TCG: Nihil Zero M3-Booster Box'), 'pokemon,box,JP,M3'); a.equal(R('Pokémon TCG: Mega Dream EX High Class M2A - Booster Box'), 'pokemon,box,JP,M2A');
+  a.equal(R('Pokémon TCG: Mega Evolution - Delta Reign Booster Box (36 Packs)'), 'pokemon,box,EN,'); a.equal(R('Pokémon TCG: MEGA Expansion 30th Celebration - Booster Box'), 'pokemon,box,JP,');
+  a.equal(R('One Piece TCG: Heroines Edition - Extra Booster Box EB-03 (English Version)'), 'onepiece,box,EN,EB03'); a.equal(R("ONE PIECE Card Game Booster Box,The World's Strongest Warriors OP-17 (Pack of 24)"), 'onepiece,box,JP,OP17');
+  a.equal(R('Pokemon Gem Pack Vol 5 CBB5 C Simplified Chinese Booster Box'), 'pokemon,box,CN,CBB5C'); a.equal(R('Pokémon TCG: Mega Evolution Ascended Heroes M2.5 (Case 10 box)'), 'pokemon,case,EN,');
+  a.equal(R('Hộp Acrylic Bảo Vệ Pokémon Elite Trainer Box'), ''); a.equal(R('Pokémon TCG : Hộp thẻ bài 30th Celebration ex Box'), 'pokemon,set,EN,');
+  a.equal(g('Hộp thẻ bài One Piece Card Game OP-17 世界最強の戦士 tiếng Nhật chính hãng - Japan', ''), 'onepiece,box,JP,OP17'); a.equal(g('Hộp thẻ bài Munikis Zero M3 Booster Box tiếng Nhật chính hãng - Japan Pokemon SEALED', ''), 'pokemon,box,JP,M3');
+  a.equal(g("Thẻ hình Pokemon Iono's Bellibolt ex SAR 236/193 - Lá bài lẻ Mega Dream ex M2a tiếng Nhật chính hãng", ''), ''); a.equal(g('Album Sưu Tập Ultra Pro Pokemon 9-Pocket Binder Pitch Black', 'EN'), '');
+  a.equal(g('Bộ Cờ Chiến Thuật Pokemon Bộ Cờ Mở Rộng - ME05 Mega Evolution - Pitch Black Booster Display Box 18 pack - Tiếng Anh', 'EN'), 'pokemon,half,EN,ME05'); a.equal(g('Hộp Thẻ Bài One Piece Starter Deck RED Monkey.D.Luffy ST-31', 'EN'), 'onepiece,deck,EN,ST31');
+  a.equal(M.english('Pokémon TCG: Hộp thẻ bài Mega Evolution Delta Reign Build & Battle Box'), 'Pokémon TCG: Mega Evolution Delta Reign Build & Battle Box'); a.equal(M.english('Gói thẻ bài Pitch Black Booster Pack tiếng Anh chính hãng'), 'Pitch Black Booster Pack');
+});
+t('ghép shop mới với shop cũ, tách slim, jumbo, số pack', () => {
+  let n = 0; const mk = (shop, title, price, l) => { const i = M.info(title, ''); i.lang = i.lang || l; return { id: ++n, shop, title, price, stock: true, ...i }; };
+  const B = 'Hộp thẻ bài Pokemon TCG chính hãng (Tiếng Nhật JPN)', all = [mk('Bulba', 'NIHIL ZERO (m3) – Mega Evolution Booster Box (30 packs) 2026 – ' + B, 285e4), mk('Rachel', 'Pokémon TCG: Nihil Zero M3-Booster Box', 22e5, 'JP'), mk('Kawaii', 'Hộp thẻ bài Munikis Zero M3 Booster Box tiếng Nhật chính hãng - Japan Pokemon SEALED', 25e5),
+    mk('Bulba', '30th Celebration (M6a) – Booster Box (20 packs) 2026 – ' + B, 475e4), mk('Rachel', 'Pokémon TCG: MEGA Expansion 30th Celebration - Booster Box', 55e5, 'JP')];
+  a.deepEqual(M.siblings(all[0], all).map(x => x.id), [2, 3]); a.deepEqual(M.siblings(all[3], all).map(x => x.id), [5]);
+  const c = [mk('Bulba', 'White Flare (CSV10.6C) Slim Booster Box (15 packs) 2026 Pokemon', 1e6, 'CN'), mk('Y', 'White Flare (CSV10.6C) Jumbo Booster Box (06 packs) 2026 Pokemon', 11e5, 'CN')]; a.equal(M.siblings(c[0], c).length, 0);
+  const e = [mk('G', 'Pokemon TCG Booster Box : Mega Evolution Delta Reign', 5999e3, 'EN'), mk('Rachel', 'Pokémon TCG: Mega Evolution - Delta Reign Booster Box (36 Packs)', 58e5, 'EN')]; a.equal(M.siblings(e[0], e).length, 1);
+});
+t('giá cá nhân chỉ đổi số tiền nếu bán', () => { const r = C.item({ qty: 2, price: 1e6, kind: 'sealed', vn: [1], priv: 15e5 }, { 1: { shop: 'A', price: 2e6, stock: true } }, {}, 26000); a.equal(r.value, 4e6); a.equal(r.sellNow, 3e6); a.equal(r.src, 'vn'); });
