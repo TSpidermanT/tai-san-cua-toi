@@ -95,6 +95,11 @@ a{color:inherit;font-weight:600}
 .f textarea{display:block;resize:none;line-height:1.35}
 @media(max-width:579px){.niches{gap:7px;margin-top:10px}.niche{border-width:7px 7px 6px 8px;padding-left:18px}}
 .niche[data-id=s] img{max-width:31%}
+.home h2.tt{margin:9px 0 0;font-size:18px;font-weight:600}.home header{min-height:46px}
+.wd{margin-top:5px;font-size:14px;color:var(--mut);display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:10px}.wd span{white-space:nowrap}.wd b{font-weight:600;color:var(--ink)}
+.row .r small.w{font-weight:400}.row[aria-pressed=true]{box-shadow:inset 4px 0 0 var(--ink)}
+#so{display:flex;justify-content:space-between;align-items:center;scroll-margin-top:8px}.all{min-height:44px;padding:0 4px;margin:-12px 0;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:579px){.home .big{font-size:min(8.4vw,38px)}}
 /* bệ đá: thanh điều hướng */
 nav{position:fixed;inset:auto 0 0;z-index:5;padding-bottom:env(safe-area-inset-bottom);background:linear-gradient(#faf8f3 0 7px,#d2cdc1 8px,#dfdbd0 14px,#e8e5dc);box-shadow:0 -5px 14px #3b35293d}
 nav div{max-width:1000px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr)}
