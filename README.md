@@ -1,4 +1,4 @@
-# Tài sản của tôi
+# My Assets
 
 App cá nhân tổng hợp tiết kiệm, kim loại quý và đồ sưu tầm. Số liệu tài sản chỉ lưu trên điện thoại; kho này chỉ chứa mã nguồn và giá thị trường công khai.
 
