@@ -55,7 +55,7 @@ function haravan(products, shop, base, lang) {
   return products.map(p => { const title = ent(p.title || p.name || '').trim(); const v = (p.variants || []).filter(x => +x.price > 0); if (!v.length) return null;
     const extra = [p.product_type, Array.isArray(p.tags) ? p.tags.join(',') : p.tags].join(' '); if (!KEEP.test(norm(title + ' ' + extra))) return null;
     const live = v.filter(x => x.available); const price = Math.min(...(live.length ? live : v).map(x => +x.price)); if (price < 10000) return null;
-    const i = info(title, extra); if (!i.lang && lang) i.lang = lang; const img = (p.image && p.image.src) || (p.images && typeof p.images[0] === 'string' && p.images[0]) || (p.images && p.images[0] && p.images[0].src) || '';
+    const i = info(title, extra); if (!i.lang && i.game !== 'other') i.lang = lang || ''; const img = (p.image && p.image.src) || (p.images && typeof p.images[0] === 'string' && p.images[0]) || (p.images && p.images[0] && p.images[0].src) || '';
     return { id: shop + ':' + p.id, shop, title, name: english(title), price, stock: !!p.available, url: base + (p.handle ? '/products/' + p.handle : '/' + p.alias), img: img.replace(/^\/\//, 'https://'), ...i }; }).filter(Boolean);
 }
 const ent = s => String(s).replace(/<[^>]+>/g, '').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&amp;/g, '&').replace(/&quot;/g, '"');

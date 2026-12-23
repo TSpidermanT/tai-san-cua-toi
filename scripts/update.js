@@ -21,7 +21,7 @@ async function step(name, fn) { try { const n = await fn(); status.push({ name, 
 
 async function metals() {
   const res = {}, add = (k, r) => { res[k] = r; return Object.keys(r).length; };
-  await step('SJC', async () => add('SJC', P.sjc(await json('https://sjc.com.vn/GoldPrice/Services/PriceService.ashx'))));
+  // sjc.com.vn từ chối truy cập từ GitHub (403); giá vàng miếng SJC lấy theo ba cửa hàng dưới đây
   await step('PNJ', async () => add('PNJ', P.pnj(await json('https://edge-api.pnj.io/ecom-frontend/v1/get-gold-price?zone=00'))));
   await step('DOJI', async () => add('DOJI', P.doji(await dom('https://banggia.doji.vn/gold-price'))));
   await step('Phú Quý', async () => { let r = P.phuquy(await (await get('https://phuquygroup.vn/')).text()); if (!Object.keys(r).length) r = P.phuquy(await dom('https://phuquygroup.vn/')); return add('Phú Quý', r); });
@@ -43,7 +43,7 @@ async function shops() {
     keep(shop, l);
   }
   await hara('nShop', 'https://www.nshop.com.vn', ['one-piece-card-game', 'the-bai-pokemon-tcg-ocg-chinh-hang']);
-  await hara('GameUS', 'https://gameus.com.vn', ['onepiece-tcg']);
+  await hara('GameUS', 'https://gameus.com.vn', ['onepiece-tcg'], '/collections/all', 'EN'); // hàng Nhật được ghi rõ trong tên
   await hara('NINTCG', 'https://nintcg.com', [], '', 'EN');
   let b = []; await step('BulbaShop', async () => { for (let p = 1; p <= 20; p++) { const d = await json(`https://bulbashop.com/wp-json/wc/store/v1/products?per_page=100&page=${p}`); b.push(...P.woo(d, 'BulbaShop')); if (d.length < 100) break; await sleep(400); } return b.length; }); keep('BulbaShop', b);
   write('shops.json', { updated: today, list });
@@ -54,6 +54,7 @@ async function intl() {
   if (fx) write('fx.json', fx);
   const base = 'https://tcgcsv.com/tcgplayer/';
   for (const [cat, name] of [[3, 'Pokémon EN'], [85, 'Pokémon JP'], [68, 'One Piece EN']]) await step('TCGplayer ' + name, async () => {
+    const had = read(`tcg-${cat}.json`); if (had && had.updated === today) return had.rows.length; // TCGCSV chỉ đổi giá mỗi ngày một lần
     const gs = (await json(base + cat + '/groups')).results, groups = [], rows = [];
     for (const g of gs) try {
       const pr = (await json(`${base}${cat}/${g.groupId}/products`)).results; await sleep(120);
