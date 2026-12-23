@@ -28,13 +28,14 @@ h2{font-size:17px;font-weight:700;margin:24px 0 9px}
 
 /* hốc tường */
 .niches{display:grid;gap:9px;margin-top:12px}
-.niche{position:relative;isolation:isolate;overflow:hidden;width:100%;min-height:clamp(92px,calc((100dvh - 329px)/3),128px);display:flex;flex-direction:column;justify-content:center;padding:2px 12px 2px 16px;
+.niche{position:relative;isolation:isolate;overflow:hidden;width:100%;min-height:clamp(84px,calc((100dvh - 360px)/3),128px);display:flex;flex-direction:column;justify-content:center;padding:2px 12px 2px 16px;
  border-style:solid;border-width:10px 9px 9px 10px;border-color:#a19b8e #d9d5ca #efece4 #b3ada0;
  background:linear-gradient(100deg,#b9b4a733,#fff0 45%),linear-gradient(#e0ddd4,#ebe8e0);box-shadow:inset 13px 16px 20px -9px #4a42356b,inset -5px -2px 9px -4px #fff,0 1px 0 #fffc,-1px -1px 0 #8f897b66}
 .niche img{position:absolute;right:4px;bottom:0;height:min(96%,150px);max-width:43%;object-fit:contain;object-position:right bottom;filter:drop-shadow(9px 5px 6px #4a423561);transition:transform .25s;z-index:-1}
 .niche:active img{transform:scale(1.04);transform-origin:100% 100%}
 .niche .n{font-weight:600;font-size:16px;line-height:1.3}
 .niche .v{font-weight:700;font-size:min(5.25vw,23px);line-height:1.25;letter-spacing:-.015em;white-space:nowrap;text-shadow:0 1px 0 #fff9,1px 2px 2px #3b352929}
+.niche .k{font-size:14px;font-weight:400;line-height:1.3;color:var(--mut);white-space:nowrap}.niche .kv{display:grid;grid-template-columns:auto 1fr;column-gap:10px;margin-top:1px}.niche i{font-style:normal}.niche .k b{font-weight:600;color:var(--ink)}
 .niche .d{font-weight:600;font-size:15px;line-height:1.3;white-space:nowrap}
 
 /* nhãn bảo tàng */
@@ -92,6 +93,8 @@ a{color:inherit;font-weight:600}
 .it .st img.web,.arch img.web{filter:none;mix-blend-mode:multiply}
 .big.xl{zoom:.86}
 .f textarea{display:block;resize:none;line-height:1.35}
+@media(max-width:579px){.niches{gap:7px;margin-top:10px}.niche{border-width:7px 7px 6px 8px;padding-left:18px}}
+.niche[data-id=s] img{max-width:31%}
 /* bệ đá: thanh điều hướng */
 nav{position:fixed;inset:auto 0 0;z-index:5;padding-bottom:env(safe-area-inset-bottom);background:linear-gradient(#faf8f3 0 7px,#d2cdc1 8px,#dfdbd0 14px,#e8e5dc);box-shadow:0 -5px 14px #3b35293d}
 nav div{max-width:1000px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr)}
@@ -121,7 +124,7 @@ dialog::backdrop{background:#3b352947}
  .two-page>.R{grid-column:2;grid-row:1/span 9}.two-page>*{min-width:0}
  .big{font-size:min(4.75vw,44px)}.sum .big{font-size:min(4.4vw,40px)}
  .home{min-height:calc(100dvh - var(--nav) - 18px);grid-template-rows:auto 1fr}
- .home>.R{height:calc(100dvh - var(--nav) - 18px);padding:12px 0 4px;margin:0;grid-template-rows:repeat(3,1fr)}
+ .home>.R{min-height:calc(100dvh - var(--nav) - 18px);padding:12px 0 4px;margin:0;grid-template-rows:minmax(min-content,1.35fr) minmax(min-content,1fr) minmax(min-content,1fr)}
  .niche{min-height:0;padding-left:16px}.niche .n{font-size:16px}.niche .v{font-size:min(2.65vw,24px)}.niche .d{font-size:15px}
  .R>h2:first-child{margin-top:calc(16px + env(safe-area-inset-top))}
  .btn.add{max-width:none}
