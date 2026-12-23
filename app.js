@@ -21,6 +21,7 @@ const pack = c => c.kind === 'sealed' && /\bpack\b/i.test(c.name) && !/box/i.tes
 const CH = { s: 'Tiết kiệm', m: 'Kim loại quý', c: 'Đồ sưu tầm' };
 const MT = { sjc: 'Vàng miếng SJC', nhan: 'Vàng nhẫn trơn 9999', nt9999: 'Nữ trang 24K (999.9)', nt999: 'Nữ trang 999', nt99: 'Nữ trang 99', nt75: 'Nữ trang 18K (75%)', nt58: 'Nữ trang 14K (58,5%)', nt41: 'Nữ trang 10K (41,7%)', bac: 'Bạc 999 miếng, thỏi', khac: 'Kim loại khác (tự nhập giá)' };
 const UN = { luong: 'lượng', chi: 'chỉ', phan: 'phân', gram: 'gram', kg: 'kg' };
+const sl = m => QF.format(m.qty) + ' ' + UN[m.unit] + (m.unit === 'luong' ? ' (' + QF.format(m.qty * 10) + ' chỉ)' : '');
 const PAY = { end: 'Cuối kỳ', month: 'Hằng tháng', quarter: 'Hằng quý', upfront: 'Đầu kỳ (trả trước)' };
 const ROLL = { all: 'Tái tục cả gốc và lãi', principal: 'Tái tục gốc, lãi trả về tài khoản', none: 'Không tái tục' };
 const KIND = { sealed: 'Box, pack còn seal', raw: 'Thẻ chưa chấm điểm', graded: 'Thẻ đã chấm điểm', other: 'Mô hình, đồ chơi khác' };
@@ -77,14 +78,15 @@ function home() {
   const share = k => t.all.value ? t[k].value / t.all.value : 0;
   const niche = k => `<button class="niche" data-a="go" data-id="${k}"><img src="img/${{ s: 'tiet-kiem', m: 'kim-loai', c: 'suu-tam' }[k]}.webp" alt=""><span class="n">${CH[k]}</span><span class="v">${n[k] ? vnd(t[k].value) : 'Chưa có'}</span><span class="d">${n[k] ? gain(t[k]) : 'Chạm để thêm'}</span></button>`;
   const sn = Object.entries(S.snaps).sort().slice(-90).map(([d, x]) => [d, x[1]]);
-  return `<div class="two-page home"><section>${head('Tổng tài sản')}<strong class="big">${vnd(t.all.value)}</strong><p class="gain">${gain(t.all, 1)}</p>
+  return `<div class="two-page home"><section>${head('Tổng tài sản')}${big(t.all.value)}<p class="gain">${gain(t.all, 1)}</p>
   <div class="facts"><p><span>Giá gốc</span><b>${vnd(t.all.cost)}</b></p><p><span>Nếu bán, rút hôm nay</span><b>${vnd(t.all.sellNow)}</b></p></div>
   ${w.map(x => `<button class="warn" data-a="${x[0] === 's' ? 'view' : x[0]}" data-k="${x[0]}" data-id="${esc(x[1])}">${x[2]}</button>`).join('')}</section>
   <section class="niches R" aria-label="Các kênh tài sản">${niche('s')}${niche('m')}${niche('c')}</section>
   <section>${any ? `<h2>Tỷ trọng</h2><div class="facts">${['s', 'm', 'c'].map(k => `<p><span>${CH[k]}</span><b>${(share(k) * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%</b></p>`).join('')}</div>` : ''}${sn.length > 1 ? `<h2>Tổng tài sản theo ngày</h2>${chart(sn, short)}` : ''}<p class="note" style="margin-top:14px">${fresh()}</p></section></div>`;
 }
 function fresh() { const a = []; if (D.metals) a.push('Giá vàng bạc ngày ' + dmy(D.metals.updated)); if (D.shops) a.push('giá sưu tầm ngày ' + dmy(D.shops.updated)); return a.length ? a.join(', ') + '.' : 'Chưa tải được giá thị trường. Các món đang tính theo giá gốc.'; }
-const bar = v => `<div class="sum"><strong class="big">${vnd(v.value)}</strong><p class="gain">${gain(v, 1)}</p><div class="facts"><p><span>Giá gốc</span><b>${vnd(v.cost)}</b></p></div></div>`;
+const big = n => { const t = vnd(n); return `<strong class="big${t.length > 17 ? ' xl' : ''}">${t}</strong>`; }; // từ 100 tỷ trở lên: chữ nhỏ hơn một chút
+const bar = v => `<div class="sum">${big(v.value)}<p class="gain">${gain(v, 1)}</p><div class="facts"><p><span>Giá gốc</span><b>${vnd(v.cost)}</b></p></div></div>`;
 const addB = n => `<button class="btn add" data-a="add">${n}</button>`;
 const web = u => /^https?:/.test(u) ? ' class="web"' : ''; // ảnh shop nền trắng: hòa nền vào tường
 const arch = (src, alt = '') => `<div class="arch"><img${web(src)} src="${esc(src)}" alt="${alt}" referrerpolicy="no-referrer"></div>`;
@@ -100,9 +102,9 @@ function listM() {
   const T = D.metals && D.metals.types;
   const board = T ? `<h2>Giá bán ra hôm nay, mỗi chỉ</h2><div class="list">${Object.entries(T).map(([k, x]) => `<button class="row" data-a="price" data-id="${k}"><img class="o" src="${obj(k)}" alt=""><span class="g"><b>${MT[k]}</b><small>${x.sources.length} cửa hàng${x.date !== D.metals.updated ? ', giá ngày ' + dmy(x.date) : ''}</small></span><span class="r"><b>${short2(x.sell)}</b><small style="font-weight:400">Mua vào ${short2(x.buy)}</small></span></button>`).join('')}</div><p class="note" style="margin-top:9px">Trung bình các cửa hàng ngày ${dmy(D.metals.updated)}. Chạm để xem từng nơi.</p>` : '';
   if (!S.metals.length) return `<div class="two-page"><section>${head(CH.m)}${empty('kim-loai', 'Thêm vàng, bạc bạn đang giữ để so với giá bán ra hôm nay.', 'Thêm vàng, bạc')}</section><section class="R">${board}</section></div>`;
-  return `<div class="two-page"><section>${head(CH.m)}${bar(totals().m)}${addB('Thêm vàng, bạc')}<h2>${S.metals.length} món đang giữ</h2><div class="list">` + S.metals.map(m => { const v = vM(m); return `<button class="row" data-a="view" data-k="m" data-id="${m.id}"><img class="o" src="${obj(m.type)}" alt=""><span class="g"><b>${esc(m.name || MT[m.type])}</b><small>${QF.format(m.qty)} ${UN[m.unit]}</small></span><span class="r"><b>${short(v.value)}</b><small>${gain(v)}</small></span></button>`; }).join('') + `</div></section><section class="R">${board}</section></div>`;
+  return `<div class="two-page"><section>${head(CH.m)}${bar(totals().m)}${addB('Thêm vàng, bạc')}<h2>${S.metals.length} món đang giữ</h2><div class="list">` + S.metals.map(m => { const v = vM(m); return `<button class="row" data-a="view" data-k="m" data-id="${m.id}"><img class="o" src="${obj(m.type)}" alt=""><span class="g"><b>${esc(m.name || MT[m.type])}</b><small>${sl(m)}</small></span><span class="r"><b>${short(v.value)}</b><small>${gain(v)}</small></span></button>`; }).join('') + `</div></section><section class="R">${board}</section></div>`;
 }
-const SRC = v => v.src === 'vn' ? 'Trung bình ' + v.shops.length + ' shop Việt Nam' + (v.inStock ? '' : ' (hết hàng)') : v.src === 'intl' ? 'Giá quốc tế (TCGplayer)' : v.src === 'manual' ? 'Giá tự nhập' + (v.date ? ' ' + dmy(v.date) : '') : v.src === 'last' ? 'Giá gần nhất ' + dmy(v.date) : 'Chưa có giá, dùng giá gốc';
+const SRC = v => v.src === 'vn' ? (v.shops.length > 1 ? 'Trung bình ' : 'Giá từ ') + v.shops.length + ' shop Việt Nam' + (v.inStock ? '' : ' (hết hàng)') : v.src === 'intl' ? 'Giá quốc tế (TCGplayer)' : v.src === 'manual' ? 'Giá tự nhập' + (v.date ? ' ' + dmy(v.date) : '') : v.src === 'last' ? 'Giá gần nhất ' + dmy(v.date) : 'Chưa có giá, dùng giá gốc';
 let fil = '';
 function listC() {
   if (!S.items.length) return `<div class="two-page"><section>${head(CH.c)}</section><section class="R">${empty('suu-tam', 'Tìm thẻ, box hoặc mô hình theo tên tiếng Anh. Ảnh và giá sẽ tự hiện ra.', 'Thêm món sưu tầm')}</section></div>`;
@@ -137,7 +139,7 @@ function formS(o = {}) {
   cur = { k: 's', o };
   open(o.id ? 'Sửa khoản tiết kiệm' : 'Thêm khoản tiết kiệm', `<form data-f="s">${inp('bank', 'Tên ngân hàng', o.bank, 'list="banks" required')}<datalist id="banks">${['Vietcombank', 'VietinBank', 'BIDV', 'Agribank', 'Techcombank', 'MB', 'ACB', 'VPBank', 'Sacombank', 'TPBank', 'HDBank', 'VIB', 'SHB', 'OCB', 'MSB', 'SeABank', 'Eximbank', 'LPBank', 'Nam A Bank', 'Bac A Bank', 'KienlongBank', 'SCB'].map(b => `<option>${b}`).join('')}</datalist>
   ${inp('principal', 'Số tiền gốc', mv(o.principal), M)}<div class="two">${inp('rate', 'Lãi suất', dcv(o.rate), DC, '%/năm')}${inp('term', 'Kỳ hạn', o.term == null ? 12 : o.term, 'inputmode="numeric"', 'tháng')}</div><p class="note" style="margin-top:6px">Tiền gửi không kỳ hạn: nhập kỳ hạn là 0.</p>
-  ${inp('start', 'Ngày gửi', o.start || today(), 'type="date"')}<label class="f">Hình thức trả lãi${sel('pay', PAY, o.pay || 'end')}</label><label class="f">Khi đáo hạn${sel('roll', ROLL, o.roll || 'all')}</label>${inp('note', 'Ghi chú', o.note)}<div class="calc" aria-live="polite"></div>${acts(o)}</form>`); prev();
+  ${inp('start', 'Ngày gửi', o.start || today(), 'type="date"')}<label class="f">Hình thức trả lãi${sel('pay', PAY, o.pay || 'end')}</label><label class="f" data-roll>Khi đáo hạn${sel('roll', ROLL, o.roll || 'all')}</label>${inp('note', 'Ghi chú', o.note)}<div class="calc" aria-live="polite"></div>${acts(o)}</form>`); prev();
 }
 const readS = f => { const d = fd(f); return { ...cur.o, bank: d.bank.trim(), principal: num(d.principal), rate: dec(d.rate), term: num(d.term), start: d.start, pay: d.pay, roll: d.roll, note: d.note.trim() }; };
 function formM(o = {}) {
@@ -151,7 +153,7 @@ function formC(o = {}) {
   const links = [...(o.vn || []).map(id => D.byId[id]).filter(Boolean)], extra = links.length ? Match.siblings(links[0], D.shops.list).filter(x => !links.includes(x)) : [];
   const t = o.tcg, u = PH[o.id] || o.img;
   open(o.id && S.items.some(x => x.id === o.id) ? 'Sửa món sưu tầm' : 'Thêm món sưu tầm', `<form data-f="c">${u ? `${arch(u)}` : ''}<button type="button" class="btn alt" data-a="find">${o.name ? 'Tìm lại sản phẩm' : 'Tìm sản phẩm theo tên'}</button>
-  ${inp('name', 'Tên sản phẩm (tiếng Anh)', o.name)}<label class="f">Loại${sel('kind', KIND, o.kind || 'sealed')}</label>
+  <label class="f">Tên sản phẩm (tiếng Anh)<textarea name="name" rows="2" autocomplete="off">${esc(o.name || '')}</textarea></label><label class="f">Loại${sel('kind', KIND, o.kind || 'sealed')}</label>
   <div class="two" data-gr><label class="f">Đơn vị chấm${sel('grader', { PSA: 'PSA', BGS: 'BGS', CGC: 'CGC', SGC: 'SGC', TAG: 'TAG' }, o.grader || 'PSA')}</label>${inp('grade', 'Điểm', dcv(o.grade || 10), DC)}</div>
   <div class="two"><label class="f">Ngôn ngữ${sel('lang', { '': 'Không rõ', EN: 'Tiếng Anh', JP: 'Tiếng Nhật', KR: 'Tiếng Hàn', CN: 'Tiếng Trung' }, o.lang || '')}</label>${inp('qty', 'Số lượng', o.qty || 1, 'inputmode="numeric"')}</div>${inp('price', 'Giá mua mỗi món', mv(o.price), M)}${inp('date', 'Ngày mua', o.date || today(), 'type="date"')}
   <label class="f">Giá thị trường${sel('mode', { auto: 'Tự cập nhật mỗi ngày', manual: 'Tôi tự nhập giá' }, o.mode || 'auto')}</label>
@@ -161,10 +163,11 @@ function formC(o = {}) {
   ${inp('priv', 'Giá cá nhân đang rao, mỗi món', mv(o.priv), M, 'không bắt buộc')}<p class="note" style="margin-top:6px">Dùng cho dòng "Nếu bán, rút hôm nay". Không làm đổi giá thị trường.<span data-ca></span></p>
   <label class="f">Ảnh tự chụp <small>không bắt buộc</small><input type="file" name="photo" accept="image/*"></label>${inp('note', 'Ghi chú', o.note)}<div class="calc" aria-live="polite"></div>${acts(S.items.some(x => x.id === o.id) ? o : {})}</form>`); prev();
 }
-const readC = f => { const d = fd(f), man = num(d.manual), priv = num(d.priv), o = cur.o; return { ...o, name: d.name.trim(), kind: d.kind, grader: d.kind === 'graded' ? d.grader : '', grade: d.kind === 'graded' ? dec(d.grade) : '', lang: d.lang, qty: num(d.qty) || 1, price: num(d.price), date: d.date, mode: d.mode, vn: $('[data-vn]', f) ? $$('[name=vn]:checked', f).map(x => x.value) : (o.vn || []), manual: man, manualDate: man ? (man === o.manual && o.manualDate) || today() : '', priv, privDate: priv ? (priv === o.priv && o.privDate) || today() : '', note: d.note.trim() }; };
+const readC = f => { const d = fd(f), man = num(d.manual), priv = num(d.priv), o = cur.o; return { ...o, name: d.name.replace(/\s+/g, ' ').trim(), kind: d.kind, grader: d.kind === 'graded' ? d.grader : '', grade: d.kind === 'graded' ? dec(d.grade) : '', lang: d.lang, qty: num(d.qty) || 1, price: num(d.price), date: d.date, mode: d.mode, vn: $('[data-vn]', f) ? $$('[name=vn]:checked', f).map(x => x.value) : (o.vn || []), manual: man, manualDate: man ? (man === o.manual && o.manualDate) || today() : '', priv, privDate: priv ? (priv === o.priv && o.privDate) || today() : '', note: d.note.trim() }; };
 const READ = { s: readS, m: readM, c: readC };
 function prev() {
-  const f = $('form', dlg); if (!f) return; const k = f.dataset.f, o = READ[k](f), c = $('.calc', f), L = a => `<dl>${a.map(x => `<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join('')}</dl>`; let h = '';
+  const f = $('form', dlg); if (!f) return; const k = f.dataset.f; if (!READ[k]) return; const o = READ[k](f), c = $('.calc', f), L = a => `<dl>${a.map(x => `<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join('')}</dl>`; let h = '';
+  if (k === 's') $('[data-roll]', f).hidden = !o.term;
   if (k === 's' && o.principal && o.start) { const v = vS(o); h = L([['Lãi đến hôm nay', vnd(v.earned)], ...(v.maturity ? [['Ngày đáo hạn', dmy(v.maturity)], ['Lãi khi đáo hạn', vnd(v.atMaturity)]] : [])]); }
   if (k === 'm') { $('[data-khac]', f).hidden = o.type !== 'khac'; if (o.qty) { const v = vM(o); h = L([['Tổng giá gốc', vnd(v.cost)], ['Giá trị hôm nay', vnd(v.value)], ['Tăng giảm', gain(v, 1)]]); } }
   if (k === 'c') {
@@ -207,7 +210,7 @@ async function pick(i) {
 function view(k, id) {
   const o = S[{ s: 'savings', m: 'metals', c: 'items' }[k]].find(x => x.id === id); if (!o) return; cur = { k, o }; let t, r, x = '';
   if (k === 's') { const v = vS(o); t = esc(o.bank); r = [['Tiền gốc', vnd(o.principal)], ['Lãi đến hôm nay', vnd(v.earned)], ['Gốc và lãi', vnd(v.value)], ...(v.received > 0 ? [['Trong đó lãi đã trả về tài khoản', vnd(v.received)]] : []), ['Lãi suất', QF.format(o.rate) + '%/năm'], ['Kỳ hạn', o.term ? o.term + ' tháng' : 'Không kỳ hạn'], ['Trả lãi', PAY[o.pay]], ['Ngày gửi', dmy(o.start)], ...(v.maturity ? [['Đáo hạn', dmy(v.maturity)], ['Lãi khi đáo hạn', vnd(v.atMaturity)], ['Khi đáo hạn', ROLL[o.roll]]] : []), ...(v.matured || !o.term ? [] : [['Nếu rút hôm nay', vnd(v.sellNow)]])]; }
-  if (k === 'm') { const v = vM(o), p = D.metals && D.metals.types[o.type]; t = esc(o.name || MT[o.type]); r = [['Loại', MT[o.type]], ['Số lượng', QF.format(o.qty) + ' ' + UN[o.unit]], ['Giá mua', vnd(o.price) + '/' + UN[o.unit]], ['Giá bán ra hôm nay', vnd(v.unitNow) + '/' + UN[o.unit]], ['Tổng giá gốc', vnd(v.cost)], ['Giá trị hôm nay', vnd(v.value)], ['Tăng giảm', gain(v, 1)], ['Nếu bán lại cho tiệm', vnd(v.sellNow)], ['Ngày mua', dmy(o.date)]]; if (p) x = shopsM(o.type); }
+  if (k === 'm') { const v = vM(o), p = D.metals && D.metals.types[o.type]; t = esc(o.name || MT[o.type]); r = [['Loại', MT[o.type]], ['Số lượng', sl(o)], ['Giá mua', vnd(o.price) + '/' + UN[o.unit]], ['Giá bán ra hôm nay', vnd(v.unitNow) + '/' + UN[o.unit]], ['Tổng giá gốc', vnd(v.cost)], ['Giá trị hôm nay', vnd(v.value)], ['Tăng giảm', gain(v, 1)], ['Nếu bán lại cho tiệm', vnd(v.sellNow)], ['Ngày mua', dmy(o.date)]]; if (p) x = shopsM(o.type); }
   if (k === 'c') { const v = vC(o), u = PH[o.id] || o.img; t = esc(o.name); r = [['Loại', KIND[o.kind]], ...(o.kind === 'graded' ? [['Điểm', esc(o.grader + ' ' + dcv(o.grade))]] : []), ...(o.lang ? [['Ngôn ngữ', { EN: 'Tiếng Anh', JP: 'Tiếng Nhật', KR: 'Tiếng Hàn', CN: 'Tiếng Trung' }[o.lang]]] : []), ['Số lượng', o.qty], ['Giá mua mỗi món', vnd(o.price)], ['Giá thị trường mỗi món', vnd(v.unitNow)], ['Nguồn giá', SRC(v)], ['Tổng giá trị', vnd(v.value)], ['Tăng giảm', gain(v, 1)], ...(o.priv ? [['Giá cá nhân mỗi món', vnd(o.priv) + ' (' + dmy(o.privDate) + ')'], ['Nếu bán hôm nay', vnd(v.sellNow)]] : []), ['Ngày mua', dmy(o.date)]];
     const l = (o.vn || []).map(i => D.byId[i]).filter(Boolean); if (l.length) x = `<h2>Giá tại shop</h2>${l.map(z => `<div class="chk"><span><a href="${esc(z.url)}" target="_blank" rel="noopener">${esc(z.shop)}</a><small class="note">${esc(z.title)}${z.stock ? '' : ', hết hàng'}${v.dropped && v.dropped.includes(z.shop) ? ', không tính vì giá lệch nhiều' : ''}</small></span><b>${short2(z.price)}</b></div>`).join('')}`;
     if (u) r.pic = u; }
@@ -253,8 +256,9 @@ document.addEventListener('submit', async e => {
   if (k === 'm') { if (!(o.qty > 0)) return fail(f, 'Nhập số lượng.'); if (!o.price) return fail(f, 'Nhập giá mua mỗi đơn vị.'); }
   if (k === 'c') { if (!o.name) return fail(f, 'Nhập tên sản phẩm.'); if (!o.price) return fail(f, 'Nhập giá mua mỗi món.'); if (o.mode === 'manual' && !o.manual) return fail(f, 'Nhập giá hiện tại, hoặc chọn tự cập nhật.'); }
   if (k !== 's' && o.date > T) return fail(f, 'Ngày mua không thể ở tương lai.');
+  if (f.dataset.busy) return; f.dataset.busy = 1; // bấm Lưu hai lần liên tiếp vẫn chỉ lưu một khoản
   o.id = o.id || uid();
-  if (k === 'c') { const p = f.photo.files[0]; if (p) try { PH[o.id] = await shrink(p); } catch { return fail(f, 'Không đọc được ảnh này. Chọn ảnh khác.'); } }
+  if (k === 'c') { const p = f.photo.files[0]; if (p) try { PH[o.id] = await shrink(p); } catch { delete f.dataset.busy; return fail(f, 'Không đọc được ảnh này. Chọn ảnh khác.'); } }
   done(k, o); if (o.tcg) await loadGroups(); await snapshot(); close(); render(); toast('Đã lưu');
 });
 document.addEventListener('visibilitychange', async () => { if (!document.hidden && !DEMO && !dlg.open) { await loadMarket(); await snapshot(); render(); } });

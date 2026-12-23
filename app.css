@@ -90,6 +90,8 @@ a{color:inherit;font-weight:600}
 .empty{text-align:center;padding:12px 0 10px}.empty p{color:var(--mut);margin:0 auto 14px;max-width:34ch}.empty .btn{max-width:340px;margin:auto}
 
 .it .st img.web,.arch img.web{filter:none;mix-blend-mode:multiply}
+.big.xl{zoom:.86}
+.f textarea{display:block;resize:none;line-height:1.35}
 /* bệ đá: thanh điều hướng */
 nav{position:fixed;inset:auto 0 0;z-index:5;padding-bottom:env(safe-area-inset-bottom);background:linear-gradient(#faf8f3 0 7px,#d2cdc1 8px,#dfdbd0 14px,#e8e5dc);box-shadow:0 -5px 14px #3b35293d}
 nav div{max-width:1000px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr)}
