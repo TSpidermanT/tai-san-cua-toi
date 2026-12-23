@@ -51,11 +51,12 @@ function combine(res, prev, date) {
 }
 const KEEP = /pokemon|one ?piece|\btcg\b|figure|mo hinh|gundam|nendoroid|funko|figma|amiibo/;
 /* Shopify/Haravan dùng title/handle; Sapo (NINTCG) dùng name/alias */
+/* lang: ngôn ngữ mặc định, hoặc hàm đoán từ tên khi shop không ghi */
 function haravan(products, shop, base, lang) {
   return products.map(p => { const title = ent(p.title || p.name || '').trim(); const v = (p.variants || []).filter(x => +x.price > 0); if (!v.length) return null;
     const extra = [p.product_type, Array.isArray(p.tags) ? p.tags.join(',') : p.tags].join(' '); if (!KEEP.test(norm(title + ' ' + extra))) return null;
     const live = v.filter(x => x.available); const price = Math.min(...(live.length ? live : v).map(x => +x.price)); if (price < 10000) return null;
-    const i = info(title, extra); if (!i.lang && i.game !== 'other') i.lang = lang || ''; const img = (p.image && p.image.src) || (p.images && typeof p.images[0] === 'string' && p.images[0]) || (p.images && p.images[0] && p.images[0].src) || '';
+    const i = info(title, extra); if (!i.lang && i.game !== 'other') i.lang = (typeof lang === 'function' ? lang(title, i) : lang) || ''; const img = (p.image && p.image.src) || (p.images && typeof p.images[0] === 'string' && p.images[0]) || (p.images && p.images[0] && p.images[0].src) || '';
     return { id: shop + ':' + p.id, shop, title, name: english(title), price, stock: !!p.available, url: base + (p.handle ? '/products/' + p.handle : '/' + p.alias), img: img.replace(/^\/\//, 'https://'), ...i }; }).filter(Boolean);
 }
 const ent = s => String(s).replace(/<[^>]+>/g, '').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&amp;/g, '&').replace(/&quot;/g, '"');
@@ -72,4 +73,8 @@ function tcg(products, prices, gi) {
     for (const [pr, sub] of by[p.productId] || []) out.push([p.productId, p.name, ex('Number'), ex('Rarity'), gi, pr, sub]); }
   return out;
 }
-module.exports = { sjc, pnj, doji, phuquy, combine, haravan, woo, tcg, NAMES, rows };
+/* Rachel TCG: bản Anh One Piece luôn ghi English Version; Pokémon bản Nhật ghi mã bộ, bản Anh thì không */
+const rachel = (t, i) => i.game === 'onepiece' ? 'JP' : i.code || /mega expansion|sealed case sv/i.test(t) ? 'JP' : 'EN';
+/* Shop bán nhiều thẻ lẻ và phụ kiện: chỉ giữ hộp, gói nguyên seal */
+const sealed = l => l.filter(x => !['other', 'figure'].includes(x.kind) && x.game !== 'other' && !/lá bài lẻ|thẻ hình|mystery/i.test(x.title));
+module.exports = { rachel, sealed, sjc, pnj, doji, phuquy, combine, haravan, woo, tcg, NAMES, rows };

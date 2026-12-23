@@ -32,12 +32,12 @@ async function metals() {
 async function shops() {
   const old = read('shops.json') || { list: [] }; let list = [];
   const keep = (shop, l) => { if (!l.length) l = old.list.filter(x => x.shop === shop); const seen = new Set(); list.push(...l.filter(x => !seen.has(x.id) && seen.add(x.id))); };
-  async function hara(shop, base, fallback, all = '/collections/all', lang = '') {
+  async function hara(shop, base, fallback, all = '/collections/all', lang = '', pickOnly = x => x) {
     let l = [];
     await step(shop, async () => {
       const crawl = async (col, max) => { const r = []; let first = ''; for (let p = 1; p <= max; p++) { const d = (await json(`${base}${col}/products.json?limit=250&page=${p}`)).products || []; if (!d.length || String(d[0].id) === first) break; first = String(d[0].id); r.push(...d); await sleep(400); } return r; };
       let raw = []; try { raw = await crawl(all, 60); } catch (e) { console.log('  ', shop, e.message); }
-      l = P.haravan(raw, shop, base, lang);
+      l = pickOnly(P.haravan(raw, shop, base, lang));
       if (l.length < 20) for (const c of fallback) try { l.push(...P.haravan(await crawl('/collections/' + c, 20), shop, base, lang)); } catch (e) { console.log('  ', c, e.message); }
       return l.length; });
     keep(shop, l);
@@ -45,6 +45,9 @@ async function shops() {
   await hara('nShop', 'https://www.nshop.com.vn', ['one-piece-card-game', 'the-bai-pokemon-tcg-ocg-chinh-hang']);
   await hara('GameUS', 'https://gameus.com.vn', ['onepiece-tcg'], '/collections/all', 'EN'); // hàng Nhật được ghi rõ trong tên
   await hara('NINTCG', 'https://nintcg.com', [], '', 'EN');
+  await hara('Rachel TCG', 'https://racheltcg.com', [], '/collections/all', P.rachel, P.sealed);
+  await hara('Kawaii Kulture', 'https://kawaikulture.vn', [], '', '', P.sealed);
+  await hara('Dannam TCG', 'https://dannamtcg.vn', [], '', 'EN', P.sealed);
   let b = []; await step('BulbaShop', async () => { for (let p = 1; p <= 20; p++) { const d = await json(`https://bulbashop.com/wp-json/wc/store/v1/products?per_page=100&page=${p}`); b.push(...P.woo(d, 'BulbaShop')); if (d.length < 100) break; await sleep(400); } return b.length; }); keep('BulbaShop', b);
   write('shops.json', { updated: today, list });
 }
