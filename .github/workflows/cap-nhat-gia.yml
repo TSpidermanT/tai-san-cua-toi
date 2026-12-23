@@ -1,0 +1,40 @@
+name: Cap nhat gia va dang app
+on:
+  schedule:
+    - cron: '47 2 * * *'   # 09:47 sáng giờ Việt Nam
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['data/metals*.json']
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency: { group: pages, cancel-in-progress: false }
+jobs:
+  chay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/cache/restore@v4
+        with: { path: 'data', key: 'gia-${{ github.run_id }}', restore-keys: 'gia-' }
+      - run: git checkout -- data
+      - run: node --test
+      - run: node scripts/update.js
+      - uses: actions/cache/save@v4
+        with: { path: 'data', key: 'gia-${{ github.run_id }}' }
+      - name: Luu lich su gia vang bac
+        run: |
+          git config user.name 'cap-nhat-gia'
+          git config user.email 'actions@users.noreply.github.com'
+          git add data/metals.json data/metals-history.json
+          git diff --cached --quiet || (git commit -m "Gia vang bac $(date -u +%F)" && git pull --rebase --autostash && git push)
+      - run: mkdir -p /tmp/site && cp -r index.html app.css *.js manifest.webmanifest fonts img data /tmp/site/
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: /tmp/site }
+      - id: d
+        uses: actions/deploy-pages@v4
