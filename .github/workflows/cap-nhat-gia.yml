@@ -15,7 +15,7 @@ jobs:
   chay:
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url || steps.d2.outputs.page_url || steps.d3.outputs.page_url }}' }
     steps:
       - uses: actions/checkout@v4
         with: { ref: main }
@@ -38,5 +38,18 @@ jobs:
       - run: mkdir -p /tmp/site && cp -r index.html app.css *.js manifest.webmanifest fonts img data /tmp/site/
       - uses: actions/upload-pages-artifact@v3
         with: { path: /tmp/site }
+      # GitHub đôi khi chưa thấy gói vừa tạo: chờ rồi đăng lại, tối đa 3 lần
       - id: d
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.d.outcome == 'failure'
+        run: sleep 45
+      - id: d2
+        if: steps.d.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.d2.outcome == 'failure'
+        run: sleep 120
+      - id: d3
+        if: steps.d2.outcome == 'failure'
         uses: actions/deploy-pages@v4
