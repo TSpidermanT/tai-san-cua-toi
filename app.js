@@ -21,7 +21,7 @@ const UN = { luong: 'lượng', chi: 'chỉ', phan: 'phân', gram: 'gram', kg: '
 const PAY = { end: 'Cuối kỳ', month: 'Hằng tháng', quarter: 'Hằng quý', upfront: 'Đầu kỳ (trả trước)' };
 const ROLL = { all: 'Tái tục cả gốc và lãi', principal: 'Tái tục gốc, lãi trả về tài khoản', none: 'Không tái tục' };
 const KIND = { sealed: 'Box, pack còn seal', raw: 'Thẻ chưa chấm điểm', graded: 'Thẻ đã chấm điểm', other: 'Mô hình, đồ chơi khác' };
-const TK = { box: 'sealed', pack: 'sealed', case: 'sealed', etb: 'sealed', bundle: 'sealed', half: 'sealed', set: 'sealed', deck: 'sealed', figure: 'other', other: 'sealed' };
+const TK = { box: 'sealed', pack: 'sealed', case: 'sealed', etb: 'sealed', bundle: 'sealed', half: 'sealed', combo: 'sealed', blister: 'sealed', pcetb: 'sealed', minitin: 'sealed', tin: 'sealed', set: 'sealed', deck: 'sealed', figure: 'other', other: 'sealed' };
 
 /* ---------- lưu trữ: chỉ trên máy này ---------- */
 const blank = () => ({ v: 1, savings: [], metals: [], items: [], settings: { hide: false, demand: 0.1 }, snaps: {}, lastBackup: '' });
