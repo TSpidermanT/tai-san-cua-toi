@@ -168,7 +168,7 @@ function find() {
   ${F.src === 'intl' ? `<div class="seg">${[[68, 'One Piece'], [3, 'Pokémon Anh'], [85, 'Pokémon Nhật']].map(x => `<button data-a="cat" data-id="${x[0]}" aria-pressed="${F.cat === x[0]}">${x[1]}</button>`).join('')}</div>` : ''}
   <input class="q" type="search" placeholder="${F.src === 'vn' ? 'Ví dụ: OP-13 booster box' : 'Tên hoặc số thẻ, ví dụ: Luffy OP01-003'}" value="${esc(F.q)}" aria-label="Tên sản phẩm" autocomplete="off"><div id="hits" style="margin-top:10px"></div><div class="btns"><button class="btn alt" data-a="back">Không tìm thấy, tôi tự nhập</button></div>`); runFind();
 }
-const okc = x => x.replace(/\b(op|eb|prb|st|dp)-?(\d{2})\b/gi, '$1 $2');
+const okc = x => x.replace(/\b(op|eb|prb|st|dp)[-\s]?(\d{2})\b/gi, '$1$2');
 async function runFind() {
   const n = ++fseq, box = $('#hits'), q = F.q.trim(); if (!box) return; if (q.length < 2) { box.innerHTML = '<p class="note">Gõ ít nhất 2 ký tự.</p>'; return; }
   let rows, get, view;
