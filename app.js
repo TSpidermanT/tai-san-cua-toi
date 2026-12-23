@@ -40,7 +40,13 @@ const getJ = async f => { if (DEMO) return DEMO.data[f] || null; try { const r =
 async function loadMarket() {
   const [m, h, s, fx, st] = await Promise.all(['metals.json', 'metals-history.json', 'shops.json', 'fx.json', 'status.json'].map(getJ));
   if (m) D.metals = m; if (h) D.hist = h; if (s) { D.shops = s; D.byId = Object.fromEntries(s.list.map(x => [x.id, x])); } if (fx) D.fx = fx; D.status = st;
-  await loadGroups(); 
+  await loadGroups(); newShops();
+}
+/* Khi app có thêm shop, tự ghép niêm yết của shop mới vào các món đã lưu */
+function newShops() {
+  if (!D.shops) return; const seen = S.seen || ['nShop', 'GameUS', 'NINTCG', 'BulbaShop'], add = [...new Set(D.shops.list.map(x => x.shop))].filter(x => !seen.includes(x)); if (!add.length) return;
+  for (const c of S.items) { const p = (c.vn || []).map(i => D.byId[i]).find(Boolean); if (!p) continue; c.vn = [...new Set([...c.vn, ...Match.siblings(p, D.shops.list).filter(x => add.includes(x.shop)).map(x => x.id)])]; }
+  S.seen = [...seen, ...add];
 }
 async function loadGroups() {
   const g = [...new Set(S.items.filter(i => i.tcg).map(i => i.tcg.group))];
@@ -66,7 +72,7 @@ function home() {
   const t = totals(), n = { s: S.savings.length, m: S.metals.length, c: S.items.length }, any = n.s + n.m + n.c;
   const w = [];
   S.savings.forEach(s => { const v = vS(s); if (v.maturity) { const d = Calc.days(today(), v.maturity); if (v.matured) w.push(['s', s.id, `Sổ ${esc(s.bank)} đã đáo hạn ngày ${dmy(v.maturity)}`]); else if (d <= 7) w.push(['s', s.id, `Sổ ${esc(s.bank)} đáo hạn ${d ? 'sau ' + d + ' ngày' : 'hôm nay'}`]); } });
-  const old = S.items.filter(c => { const v = vC(c); return v.src === 'manual' && c.manualDate && Calc.days(c.manualDate, today()) > 30; }).length; if (old) w.push(['go', 'c', `${old} món có giá tự nhập đã quá 30 ngày`]);
+  const old = S.items.filter(c => { const v = vC(c); const late = d => d && Calc.days(d, today()) > 30; return (v.src === 'manual' && late(c.manualDate)) || (c.priv && late(c.privDate)); }).length; if (old) w.push(['go', 'c', `${old} món có giá tự nhập đã quá 30 ngày`]);
   if (any && !DEMO && (!S.lastBackup || Calc.days(S.lastBackup, today()) > 14)) w.push(['settings', '', S.lastBackup ? 'Đã hơn 14 ngày chưa sao lưu' : 'Chưa có bản sao lưu nào']);
   const share = k => t.all.value ? t[k].value / t.all.value : 0;
   const niche = k => `<button class="niche" data-a="go" data-id="${k}"><img src="img/${{ s: 'tiet-kiem', m: 'kim-loai', c: 'suu-tam' }[k]}.webp" alt=""><span class="n">${CH[k]}</span><span class="v">${n[k] ? vnd(t[k].value) : 'Chưa có'}</span><span class="d">${n[k] ? gain(t[k]) : 'Chạm để thêm'}</span></button>`;
@@ -152,9 +158,10 @@ function formC(o = {}) {
   ${links.length + extra.length ? `<div data-vn><p class="note" style="margin:12px 0 6px">Giá lấy trung bình từ các niêm yết được chọn. Bỏ chọn nếu không đúng món.</p>${[...links, ...extra].map(x => `<label class="chk"><input type="checkbox" name="vn" value="${esc(x.id)}" ${links.includes(x) ? 'checked' : ''}><span>${esc(x.title)}<small class="note">${esc(x.shop)}${x.stock ? '' : ', hết hàng'}</small></span><b>${short(x.price)}</b></label>`).join('')}</div>` : ''}
   ${t ? `<p class="note" style="margin-top:12px">Giá quốc tế: ${esc(t.name)}${t.sub ? ' (' + esc(t.sub) + ')' : ''}. Chỉ dùng khi không có shop Việt Nam niêm yết.</p>` : ''}
   <div data-man>${inp('manual', 'Giá hiện tại mỗi món', mv(o.manual), M)}<p class="note" style="margin-top:6px" data-look></p></div>
+  ${inp('priv', 'Giá cá nhân đang rao, mỗi món', mv(o.priv), M, 'không bắt buộc')}<p class="note" style="margin-top:6px">Dùng cho dòng "Nếu bán, rút hôm nay". Không làm đổi giá thị trường.<span data-ca></span></p>
   <label class="f">Ảnh tự chụp <small>không bắt buộc</small><input type="file" name="photo" accept="image/*"></label>${inp('note', 'Ghi chú', o.note)}<div class="calc" aria-live="polite"></div>${acts(S.items.some(x => x.id === o.id) ? o : {})}</form>`); prev();
 }
-const readC = f => { const d = fd(f), man = num(d.manual), o = cur.o; return { ...o, name: d.name.trim(), kind: d.kind, grader: d.kind === 'graded' ? d.grader : '', grade: d.kind === 'graded' ? dec(d.grade) : '', lang: d.lang, qty: num(d.qty) || 1, price: num(d.price), date: d.date, mode: d.mode, vn: $('[data-vn]', f) ? $$('[name=vn]:checked', f).map(x => x.value) : (o.vn || []), manual: man, manualDate: man ? (man === o.manual && o.manualDate) || today() : '', note: d.note.trim() }; };
+const readC = f => { const d = fd(f), man = num(d.manual), priv = num(d.priv), o = cur.o; return { ...o, name: d.name.trim(), kind: d.kind, grader: d.kind === 'graded' ? d.grader : '', grade: d.kind === 'graded' ? dec(d.grade) : '', lang: d.lang, qty: num(d.qty) || 1, price: num(d.price), date: d.date, mode: d.mode, vn: $('[data-vn]', f) ? $$('[name=vn]:checked', f).map(x => x.value) : (o.vn || []), manual: man, manualDate: man ? (man === o.manual && o.manualDate) || today() : '', priv, privDate: priv ? (priv === o.priv && o.privDate) || today() : '', note: d.note.trim() }; };
 const READ = { s: readS, m: readM, c: readC };
 function prev() {
   const f = $('form', dlg); if (!f) return; const k = f.dataset.f, o = READ[k](f), c = $('.calc', f), L = a => `<dl>${a.map(x => `<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join('')}</dl>`; let h = '';
@@ -164,6 +171,8 @@ function prev() {
     $('[data-gr]', f).hidden = o.kind !== 'graded'; const v = vC(o); $('[data-man]', f).hidden = !(o.mode === 'manual' || o.manual || !['vn', 'intl'].includes(v.src));
     const q = encodeURIComponent([o.name, o.kind === 'graded' ? o.grader + ' ' + o.grade : ''].join(' ').trim());
     $('[data-look]', f).innerHTML = o.name ? `Tham khảo: <a href="https://www.ebay.com/sch/i.html?_nkw=${q}&LH_Sold=1&LH_Complete=1" target="_blank" rel="noopener">giá đã bán trên eBay</a>${D.fx ? `. 1 USD = ${NF.format(D.fx.usd)} VND` : ''}` : '';
+    const cq = encodeURIComponent(o.name.replace(/\([^)]*\)/g, ' ').replace(/[^\p{L}\p{N}-]+/gu, ' ').trim());
+    $('[data-ca]', f).innerHTML = o.name ? ` Tìm trên ${[['Chợ Tốt', 'https://www.chotot.com/mua-ban?q='], ['Shopee', 'https://shopee.vn/search?keyword='], ['Facebook', 'https://www.facebook.com/marketplace/search?query=']].map(x => `<a href="${x[1]}${cq}" target="_blank" rel="noopener">${x[0]}</a>`).join(', ')}.` : '';
     if (o.price || v.src !== 'cost') h = L([['Giá thị trường mỗi món', vnd(v.unitNow)], ['Nguồn giá', SRC(v)], ['Tăng giảm', o.price ? gain(v, 1) : 'Nhập giá mua để so sánh']]);
   }
   c.innerHTML = h; c.hidden = !h;
@@ -199,7 +208,7 @@ function view(k, id) {
   const o = S[{ s: 'savings', m: 'metals', c: 'items' }[k]].find(x => x.id === id); if (!o) return; cur = { k, o }; let t, r, x = '';
   if (k === 's') { const v = vS(o); t = esc(o.bank); r = [['Tiền gốc', vnd(o.principal)], ['Lãi đến hôm nay', vnd(v.earned)], ['Gốc và lãi', vnd(v.value)], ...(v.received > 0 ? [['Trong đó lãi đã trả về tài khoản', vnd(v.received)]] : []), ['Lãi suất', QF.format(o.rate) + '%/năm'], ['Kỳ hạn', o.term ? o.term + ' tháng' : 'Không kỳ hạn'], ['Trả lãi', PAY[o.pay]], ['Ngày gửi', dmy(o.start)], ...(v.maturity ? [['Đáo hạn', dmy(v.maturity)], ['Lãi khi đáo hạn', vnd(v.atMaturity)], ['Khi đáo hạn', ROLL[o.roll]]] : []), ...(v.matured || !o.term ? [] : [['Nếu rút hôm nay', vnd(v.sellNow)]])]; }
   if (k === 'm') { const v = vM(o), p = D.metals && D.metals.types[o.type]; t = esc(o.name || MT[o.type]); r = [['Loại', MT[o.type]], ['Số lượng', QF.format(o.qty) + ' ' + UN[o.unit]], ['Giá mua', vnd(o.price) + '/' + UN[o.unit]], ['Giá bán ra hôm nay', vnd(v.unitNow) + '/' + UN[o.unit]], ['Tổng giá gốc', vnd(v.cost)], ['Giá trị hôm nay', vnd(v.value)], ['Tăng giảm', gain(v, 1)], ['Nếu bán lại cho tiệm', vnd(v.sellNow)], ['Ngày mua', dmy(o.date)]]; if (p) x = shopsM(o.type); }
-  if (k === 'c') { const v = vC(o), u = PH[o.id] || o.img; t = esc(o.name); r = [['Loại', KIND[o.kind]], ...(o.kind === 'graded' ? [['Điểm', esc(o.grader + ' ' + dcv(o.grade))]] : []), ...(o.lang ? [['Ngôn ngữ', { EN: 'Tiếng Anh', JP: 'Tiếng Nhật', KR: 'Tiếng Hàn', CN: 'Tiếng Trung' }[o.lang]]] : []), ['Số lượng', o.qty], ['Giá mua mỗi món', vnd(o.price)], ['Giá thị trường mỗi món', vnd(v.unitNow)], ['Nguồn giá', SRC(v)], ['Tổng giá trị', vnd(v.value)], ['Tăng giảm', gain(v, 1)], ['Ngày mua', dmy(o.date)]];
+  if (k === 'c') { const v = vC(o), u = PH[o.id] || o.img; t = esc(o.name); r = [['Loại', KIND[o.kind]], ...(o.kind === 'graded' ? [['Điểm', esc(o.grader + ' ' + dcv(o.grade))]] : []), ...(o.lang ? [['Ngôn ngữ', { EN: 'Tiếng Anh', JP: 'Tiếng Nhật', KR: 'Tiếng Hàn', CN: 'Tiếng Trung' }[o.lang]]] : []), ['Số lượng', o.qty], ['Giá mua mỗi món', vnd(o.price)], ['Giá thị trường mỗi món', vnd(v.unitNow)], ['Nguồn giá', SRC(v)], ['Tổng giá trị', vnd(v.value)], ['Tăng giảm', gain(v, 1)], ...(o.priv ? [['Giá cá nhân mỗi món', vnd(o.priv) + ' (' + dmy(o.privDate) + ')'], ['Nếu bán hôm nay', vnd(v.sellNow)]] : []), ['Ngày mua', dmy(o.date)]];
     const l = (o.vn || []).map(i => D.byId[i]).filter(Boolean); if (l.length) x = `<h2>Giá tại shop</h2>${l.map(z => `<div class="chk"><span><a href="${esc(z.url)}" target="_blank" rel="noopener">${esc(z.shop)}</a><small class="note">${esc(z.title)}${z.stock ? '' : ', hết hàng'}${v.dropped && v.dropped.includes(z.shop) ? ', không tính vì giá lệch nhiều' : ''}</small></span><b>${short2(z.price)}</b></div>`).join('')}`;
     if (u) r.pic = u; }
   if (o.note) r.push(['Ghi chú', esc(o.note)]);
@@ -210,7 +219,7 @@ function settings() {
   const bad = D.status ? D.status.sources.filter(s => !s.ok).map(s => s.name) : [];
   open('Cài đặt và sao lưu', `<p>Số liệu tài sản chỉ nằm trên điện thoại này. Xóa dữ liệu Chrome hoặc mất máy khi chưa sao lưu thì không lấy lại được.</p><p class="note" style="margin-top:8px">${S.lastBackup ? 'Lần sao lưu gần nhất: ' + dmy(S.lastBackup) : 'Chưa sao lưu lần nào.'}</p><div class="btns"><button class="btn" data-a="backup">Tạo file sao lưu</button><label class="btn alt" style="text-align:center;cursor:pointer">Khôi phục từ file<input type="file" id="restore" accept=".json,application/json" hidden></label></div>
   <form data-f="set">${inp('demand', 'Lãi suất khi rút trước hạn', dcv(S.settings.demand), DC, '%/năm')}<p class="note" style="margin-top:6px">Dùng để tính dòng "Nếu bán, rút hôm nay".</p><div class="btns"><button class="btn alt">Lưu lãi suất</button></div></form>
-  <h2>Nguồn giá</h2><p class="note">${fresh()} ${D.fx ? `1 USD = ${NF.format(D.fx.usd)} VND (${dmy(D.fx.date)}). ` : ''}${bad.length ? 'Lần cập nhật gần nhất chưa lấy được: ' + esc(bad.join(', ')) + '. App giữ giá cũ của các nguồn này.' : ''}</p><p class="note" style="margin-top:8px">Vàng bạc: PNJ, DOJI, Phú Quý. Sưu tầm: nShop, GameUS, BulbaShop, NINTCG. Quốc tế: TCGplayer qua TCGCSV.</p>`);
+  <h2>Nguồn giá</h2><p class="note">${fresh()} ${D.fx ? `1 USD = ${NF.format(D.fx.usd)} VND (${dmy(D.fx.date)}). ` : ''}${bad.length ? 'Lần cập nhật gần nhất chưa lấy được: ' + esc(bad.join(', ')) + '. App giữ giá cũ của các nguồn này.' : ''}</p><p class="note" style="margin-top:8px">Vàng bạc: PNJ, DOJI, Phú Quý. Sưu tầm: nShop, GameUS, BulbaShop, NINTCG, Rachel TCG, Kawaii Kulture, Dannam TCG. Giá cá nhân do bạn tự nhập. Quốc tế: TCGplayer qua TCGCSV.</p>`);
 }
 async function backup() {
   const n = `Tai san ${today()}.json`, blob = new Blob([JSON.stringify({ app: 'tai-san', S, PH })], { type: 'application/json' }), file = new File([blob], n, { type: 'application/json' });
@@ -221,7 +230,7 @@ async function backup() {
 async function restore(file) {
   try { const d = JSON.parse(await file.text()); if (d.app !== 'tai-san' || !d.S || !['savings', 'metals', 'items'].every(k => Array.isArray(d.S[k]))) throw 0;
     const n = S.savings.length + S.metals.length + S.items.length; if (n && !confirm(`Thay ${n} khoản đang có bằng dữ liệu trong file?`)) return;
-    const b = blank(); S = { ...b, ...d.S, settings: { ...b.settings, ...d.S.settings } }; PH = d.PH || {}; await loadGroups(); await snapshot(); close(); render(); toast('Đã khôi phục'); }
+    const b = blank(); S = { ...b, ...d.S, settings: { ...b.settings, ...d.S.settings } }; PH = d.PH || {}; await loadGroups(); newShops(); await snapshot(); close(); render(); toast('Đã khôi phục'); }
   catch { toast('File này không phải bản sao lưu của app'); }
 }
 const shrink = file => new Promise((ok, no) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => { const k = Math.min(1, 700 / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = i.width * k; c.height = i.height * k; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .82)); }; i.onerror = no; i.src = u; });

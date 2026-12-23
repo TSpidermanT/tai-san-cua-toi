@@ -62,8 +62,10 @@
     if (s.length >= 3) { const md = median(s.map(x => x.price)); dropped = s.filter(x => Math.abs(x.price / md - 1) > 0.4); s = s.filter(x => !dropped.includes(x)); }
     return { price: mean(s.map(x => x.price)), shops: s.map(x => x.shop), dropped: dropped.map(x => x.shop), inStock };
   }
+  /* Có giá cá nhân thì số tiền nếu bán hôm nay tính theo giá đó; giá thị trường không đổi */
+  function item(it, ...a) { const v = value(it, ...a); if (+it.priv) v.sellNow = +it.priv * (+it.qty || 1); return v; }
   /* it: {qty, price, kind, vn:[id], tcg:{cat,group,id,sub}, mode, manual, manualDate, last} */
-  function item(it, shops, intl, fx, today) {
+  function value(it, shops, intl, fx, today) {
     const q = +it.qty || 1, cost = q * +it.price;
     const out = (u, src, x) => Object.assign({ cost, value: u * q, sellNow: u * q, unitNow: u, src }, x);
     if (it.mode === 'manual' && +it.manual) return out(+it.manual, 'manual', { date: it.manualDate });
