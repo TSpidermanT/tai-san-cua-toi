@@ -10,7 +10,8 @@
     const t = norm(title), x = t + ' ' + norm(extra);
     const game = /one ?piece/.test(x) ? 'onepiece' : /pokemon|pikachu/.test(x) ? 'pokemon' : 'other';
     const lang = l => /tieng anh|english|\beng?\b/.test(l) ? 'EN' : /tieng nhat|japan|\bjpn?\b|\bjap\b/.test(l) ? 'JP' : /tieng han|korean|\bkor?\b/.test(l) ? 'KR' : /tieng trung|chinese|\bchn?\b/.test(l) ? 'CN' : '';
-    const kind = /\bcase\b(?! mega)|\bthung\b/.test(t) ? 'case'
+    const kind = /sealed case|booster (box )?case|\bthung\b/.test(t) ? 'case'
+      : /half booster/.test(t) ? 'half'
       : /figure|mo hinh|gundam|nendoroid|funko|plush|gau bong|amiibo|figma|statue|scale \d/.test(t) ? 'figure'
       : /elite trainer|\betb\b/.test(t) ? 'etb'
       : /booster bundle|\bbundle\b/.test(t) ? 'bundle'
@@ -25,14 +26,16 @@
     return String(title).replace(/^\[[^\]]*pre-?order[^\]]*\]\s*/i, '').replace(/^(hộp |bộ )?(thẻ bài|bài|thẻ)( sưu tầm)?( tcg)?\s*/i, '').replace(/^bộ bài\s*/i, '').replace(/\s*[-–]?\s*((hộp|thùng \d+ hộp|thùng) )?thẻ bài.*$/i, '')
       .replace(/\s*(chính hãng|tại hà nội|gói lẻ|bản tiếng \S+|tiếng (anh|nhật|hàn|trung)).*$/i, '').replace(/\(\s*\)|\(\s*$/g, '').replace(/\s*[:–-]\s*$/, '').replace(/\s+/g, ' ').trim() || title;
   }
-  const STOP = new Set('the of and a pokemon tcg one piece card game trading booster box pack packs the bai tieng anh nhat han trung chinh hang hop ban goi le tai ha noi english japanese korean chinese jpn kor chn eng 2022 2023 2024 2025 2026'.split(' '));
-  const toks = s => new Set(norm(s).replace(/[^a-z0-9.]+/g, ' ').split(' ').filter(w => w.length > 1 && !STOP.has(w)));
-  function similar(a, b) { const A = toks(a), B = toks(b); if (!A.size || !B.size) return 0; let n = 0; A.forEach(w => B.has(w) && n++); return n / Math.min(A.size, B.size) * (Math.min(A.size, B.size) > 1 ? 1 : .6); }
+  /* Chỉ so phần tên riêng của bộ: bỏ từ chung, tên thế hệ và loại sản phẩm */
+  const STOP = new Set('the of and a in to pokemon tcg one piece card cards game trading booster box pack packs half sleeved elite trainer etb bundle case thung premium collection series vol mega evolution scarlet violet sword shield sun moon ex promo coin coins random design center set the bai tieng anh nhat han trung chinh hang hop goi bo suu tap ban moi nguyen seal le tai ha noi english japanese korean chinese jpn kor chn eng jp en 2020 2021 2022 2023 2024 2025 2026 2027'.split(' '));
+  const toks = s => new Set(norm(english(s)).replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9.]+/g, ' ').split(' ').filter(w => w.length > 1 && !STOP.has(w) && !/^\d{1,2}$/.test(w) && !code(w)));
+  const nth = s => (norm(s).match(/\b(?:series|vol\.?|volume)\s?(\d+)/) || [])[1] || '';
+  function similar(a, b) { if (nth(a) !== nth(b)) return 0; const A = toks(a), B = toks(b); if (!A.size || !B.size) return 0; let n = 0; A.forEach(w => B.has(w) && n++); return n / (A.size + B.size - n); }
   /* Các niêm yết của shop khác cho cùng món: cùng game, loại, ngôn ngữ, cùng mã (hoặc tên rất giống), giá không lệch quá 2,5 lần */
   function siblings(pick, all) {
     return all.filter(x => x.id !== pick.id && x.shop !== pick.shop && x.game === pick.game && x.kind === pick.kind && x.kind !== 'other'
       && (x.lang && pick.lang ? x.lang === pick.lang : false)
-      && (x.code && pick.code ? x.code === pick.code : similar(x.title, pick.title) >= 0.75)
+      && (x.code && pick.code ? x.code === pick.code : similar(x.title, pick.title) >= 0.6)
       && x.price / pick.price < 2.5 && pick.price / x.price < 2.5);
   }
   function search(q, rows, get, max) {

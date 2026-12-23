@@ -21,7 +21,7 @@ const UN = { luong: 'lượng', chi: 'chỉ', phan: 'phân', gram: 'gram', kg: '
 const PAY = { end: 'Cuối kỳ', month: 'Hằng tháng', quarter: 'Hằng quý', upfront: 'Đầu kỳ (trả trước)' };
 const ROLL = { all: 'Tái tục cả gốc và lãi', principal: 'Tái tục gốc, lãi trả về tài khoản', none: 'Không tái tục' };
 const KIND = { sealed: 'Box, pack còn seal', raw: 'Thẻ chưa chấm điểm', graded: 'Thẻ đã chấm điểm', other: 'Mô hình, đồ chơi khác' };
-const TK = { box: 'sealed', pack: 'sealed', case: 'sealed', etb: 'sealed', bundle: 'sealed', set: 'sealed', deck: 'sealed', figure: 'other', other: 'sealed' };
+const TK = { box: 'sealed', pack: 'sealed', case: 'sealed', etb: 'sealed', bundle: 'sealed', half: 'sealed', set: 'sealed', deck: 'sealed', figure: 'other', other: 'sealed' };
 
 /* ---------- lưu trữ: chỉ trên máy này ---------- */
 const blank = () => ({ v: 1, savings: [], metals: [], items: [], settings: { hide: false, demand: 0.1 }, snaps: {}, lastBackup: '' });
@@ -202,7 +202,7 @@ function settings() {
   const bad = D.status ? D.status.sources.filter(s => !s.ok).map(s => s.name) : [];
   open('Cài đặt và sao lưu', `<p>Số liệu tài sản chỉ nằm trên điện thoại này. Xóa dữ liệu Chrome hoặc mất máy khi chưa sao lưu thì không lấy lại được.</p><p class="note" style="margin-top:8px">${S.lastBackup ? 'Lần sao lưu gần nhất: ' + dmy(S.lastBackup) : 'Chưa sao lưu lần nào.'}</p><div class="btns"><button class="btn" data-a="backup">Tạo file sao lưu</button><label class="btn alt" style="text-align:center;cursor:pointer">Khôi phục từ file<input type="file" id="restore" accept=".json,application/json" hidden></label></div>
   <form data-f="set">${inp('demand', 'Lãi suất khi rút trước hạn', dcv(S.settings.demand), DC, '%/năm')}<p class="note" style="margin-top:6px">Dùng để tính dòng "Nếu bán, rút hôm nay".</p><div class="btns"><button class="btn alt">Lưu lãi suất</button></div></form>
-  <h2>Nguồn giá</h2><p class="note">${fresh()} ${D.fx ? `1 USD = ${NF.format(D.fx.usd)} ₫ (${dmy(D.fx.date)}). ` : ''}${bad.length ? 'Lần cập nhật gần nhất chưa lấy được: ' + esc(bad.join(', ')) + '. App giữ giá cũ của các nguồn này.' : ''}</p><p class="note" style="margin-top:8px">Vàng bạc: SJC, PNJ, DOJI, Phú Quý. Sưu tầm: nShop, GameUS, BulbaShop, NINTCG. Quốc tế: TCGplayer qua TCGCSV.</p>`);
+  <h2>Nguồn giá</h2><p class="note">${fresh()} ${D.fx ? `1 USD = ${NF.format(D.fx.usd)} ₫ (${dmy(D.fx.date)}). ` : ''}${bad.length ? 'Lần cập nhật gần nhất chưa lấy được: ' + esc(bad.join(', ')) + '. App giữ giá cũ của các nguồn này.' : ''}</p><p class="note" style="margin-top:8px">Vàng bạc: PNJ, DOJI, Phú Quý. Sưu tầm: nShop, GameUS, BulbaShop, NINTCG. Quốc tế: TCGplayer qua TCGCSV.</p>`);
 }
 async function backup() {
   const n = `Tai san ${today()}.json`, blob = new Blob([JSON.stringify({ app: 'tai-san', S, PH })], { type: 'application/json' }), file = new File([blob], n, { type: 'application/json' });
