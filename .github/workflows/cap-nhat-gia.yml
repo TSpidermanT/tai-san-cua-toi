@@ -1,7 +1,10 @@
 name: Cap nhat gia va dang app
 on:
   schedule:
-    - cron: '47 2 * * *'   # 09:47 sáng giờ Việt Nam
+    # GitHub có thể trễ hoặc bỏ qua một lượt hẹn, nên chạy ba lượt mỗi ngày
+    - cron: '13 1 * * *'    # 08:13 giờ Việt Nam
+    - cron: '37 5 * * *'    # 12:37
+    - cron: '23 12 * * *'   # 19:23
   workflow_dispatch:
   push:
     branches: [main]
