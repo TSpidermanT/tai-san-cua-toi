@@ -35,7 +35,7 @@ h2{font-size:17px;font-weight:700;margin:24px 0 9px}
 .niche:active img{transform:scale(1.04);transform-origin:100% 100%}
 .niche .n{font-weight:600;font-size:16px;line-height:1.3}
 .niche .v{font-weight:700;font-size:min(5.25vw,23px);line-height:1.25;letter-spacing:-.015em;white-space:nowrap;text-shadow:0 1px 0 #fff9,1px 2px 2px #3b352929}
-.niche .k{font-size:14px;font-weight:400;line-height:1.3;color:var(--mut);white-space:nowrap}.niche .kv{display:grid;grid-template-columns:auto 1fr;column-gap:10px;margin-top:1px}.niche i{font-style:normal}.niche .k b{font-weight:600;color:var(--ink)}
+.niche .k{font-size:14px;font-weight:400;line-height:1.3;color:var(--mut);white-space:nowrap}.niche .kv{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:baseline;font-size:14px;color:var(--mut)}.niche .kv .v{font-size:min(4.4vw,19px);color:var(--ink)}.niche i{font-style:normal}.niche .k b{font-weight:600;color:var(--ink)}
 .niche .d{font-weight:600;font-size:15px;line-height:1.3;white-space:nowrap}
 
 /* nhãn bảo tàng */
@@ -62,7 +62,7 @@ h2{font-size:17px;font-weight:700;margin:24px 0 9px}
 .it:nth-child(odd) .cp{margin-left:16px}.it:nth-child(even) .cp{margin-right:16px}
 .it .cp b{font-weight:600;font-size:15px;line-height:1.28;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .it .cp strong{display:block;font-weight:700;font-size:16.5px;margin-top:3px;white-space:nowrap}
-.it .cp small{display:block;font-size:14px;color:var(--mut)}.it .cp small.gain{font-weight:600;white-space:nowrap}
+.it .cp small{display:block;font-size:14px;color:var(--mut)}.it .cp small.gain{font-weight:600}
 
 /* nút, ô nhập */
 .btn{background:var(--ink);color:#fff;border-radius:2px;padding:12px 18px;font-weight:600;min-height:48px;width:100%;text-align:center;box-shadow:0 1px 0 #fff9,1px 3px 5px #3b352940;display:block}
@@ -100,6 +100,10 @@ a{color:inherit;font-weight:600}
 .row .r small.w{font-weight:400}.row[aria-pressed=true]{box-shadow:inset 4px 0 0 var(--ink)}
 #so{display:flex;justify-content:space-between;align-items:center;scroll-margin-top:8px}.all{min-height:44px;padding:0 4px;margin:-12px 0;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:579px){.home .big{font-size:min(8.4vw,38px)}}
+.niche[data-id] img{max-width:32%}
+@media(min-width:580px){.niche .kv .v{font-size:23px}}
+@media(min-width:680px) and (orientation:landscape){.niche .kv .v{font-size:min(2.25vw,20px)}}
+.niche .kv .v.lg{zoom:.82}
 /* bệ đá: thanh điều hướng */
 nav{position:fixed;inset:auto 0 0;z-index:5;padding-bottom:env(safe-area-inset-bottom);background:linear-gradient(#faf8f3 0 7px,#d2cdc1 8px,#dfdbd0 14px,#e8e5dc);box-shadow:0 -5px 14px #3b35293d}
 nav div{max-width:1000px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr)}
